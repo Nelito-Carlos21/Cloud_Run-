@@ -1,0 +1,33 @@
+# Cloud Build pipeline: build container and deploy to Cloud Run
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '-t', 'gcr.io/$PROJECT_ID/cloudrun-sample:$SHORT_SHA', '.']
+
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['push', 'gcr.io/$PROJECT_ID/cloudrun-sample:$SHORT_SHA']
+
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  entrypoint: gcloud
+  args:
+    - 'run'
+    - 'deploy'
+    - 'cloudrun-sample'
+    - '--image'
+    - 'gcr.io/$PROJECT_ID/cloudrun-sample:$SHORT_SHA'
+    - '--region'
+    - '${_REGION:-us-central1}'
+    - '--platform'
+    - 'managed'
+    - '--allow-unauthenticated'
+    - '--memory'
+    - '${_MEMORY:-512Mi}'
+    - '--cpu'
+    - '${_CPU:-1}'
+    - '--port'
+    - '8080'
+images:
+- 'gcr.io/$PROJECT_ID/cloudrun-sample:$SHORT_SHA'
+substitutions:
+  _REGION: "us-central1"
+  _MEMORY: "512Mi"
+  _CPU: "1"
